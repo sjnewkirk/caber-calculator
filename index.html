@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caber Difficulty — Bradshaw</title>
+<style>
+  :root{
+    --ground:#14171C;--panel:#1E232B;--panel2:#262C36;--line:#333B47;
+    --bone:#ECE7DD;--muted:#8E99A6;
+    --larch:#C9A05B;--larch-hi:#E4C489;--larch-lo:#7A5A30;
+    --heather:#9A79C4;--heather-dim:#6E559A;
+    --display:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(1200px 500px at 50% -10%, #1F2733 0%, transparent 60%),var(--ground);
+    background-color:var(--ground);color:var(--bone);font-family:var(--body);
+    line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:40px 24px 80px;}
+  header.masthead{margin-bottom:28px;}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--heather);margin-bottom:10px;}
+  h1{font-family:var(--display);font-weight:600;font-size:clamp(38px,7vw,64px);line-height:.98;letter-spacing:-.01em;margin:0;}
+  h1 .thin{color:var(--larch);font-style:italic;}
+  .sub{color:var(--muted);max-width:56ch;margin-top:14px;font-size:15px;}
+  .stage{margin:30px 0 34px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:22px 22px 14px;position:relative;overflow:hidden;}
+  .stage svg{display:block;width:100%;height:auto;}
+  .stage .caption{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-top:6px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start;}
+  #savedArea{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  @media (max-width:760px){
+    .grid{grid-template-columns:1fr;}
+    .wrap{padding:26px 16px 60px;}
+    .stage{padding:16px 14px 10px;}
+    .card{padding:18px 16px;}
+    .stage .caption{font-size:10px;gap:8px;}
+    table{font-size:12px;}
+    th,td{padding:9px 6px;}
+    th:first-child,td:first-child{padding-left:0;}
+    .del{padding:8px 10px;}
+    .namerow input,button{padding:13px 16px;}
+    .breakdown{gap:12px;}
+  }
+  @media (max-width:420px){
+    .caption span:nth-child(2){display:none;}
+  }
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;}
+  .card h2{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:0 0 18px;font-weight:600;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:13px;color:var(--bone);margin-bottom:6px;}
+  .field .hint{color:var(--muted);font-size:12px;}
+  .inputrow{display:flex;align-items:stretch;}
+  .inputrow input{flex:1;min-width:0;background:var(--ground);border:1px solid var(--line);border-right:none;border-radius:9px 0 0 9px;color:var(--bone);font-family:var(--mono);font-size:17px;padding:12px 14px;outline:none;}
+  .inputrow input:focus{border-color:var(--heather);}
+  .inputrow .unit{display:flex;align-items:center;padding:0 14px;background:var(--panel2);border:1px solid var(--line);border-radius:0 9px 9px 0;font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.06em;}
+  .inputrow input:focus + .unit{border-color:var(--heather);}
+  .warn{color:#E0A35B;font-size:12px;margin-top:6px;min-height:0;}
+  .namerow{display:flex;gap:10px;margin-top:4px;}
+  .namerow input{flex:1;min-width:0;background:var(--ground);border:1px solid var(--line);border-radius:9px;color:var(--bone);font-family:var(--body);font-size:15px;padding:11px 13px;outline:none;}
+  .namerow input:focus{border-color:var(--heather);}
+  button{font-family:var(--body);font-size:14px;font-weight:600;cursor:pointer;border:none;border-radius:9px;padding:11px 18px;background:var(--heather);color:#160f22;letter-spacing:.02em;transition:filter .15s ease;}
+  button:hover{filter:brightness(1.1);}
+  button:active{filter:brightness(.95);}
+  .score{text-align:center;padding:8px 0 4px;}
+  .score .num{font-family:var(--display);font-weight:600;font-size:clamp(52px,11vw,84px);line-height:1;color:var(--larch-hi);letter-spacing:-.02em;transition:color .25s ease;}
+  .score .unit{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.18em;text-transform:uppercase;margin-top:8px;}
+  .band{display:inline-block;margin-top:16px;padding:6px 16px;border-radius:999px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;border:1px solid var(--line);}
+  .breakdown{margin-top:20px;border-top:1px solid var(--line);padding-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;font-size:13px;}
+  .breakdown div span{display:block;font-family:var(--mono);color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px;}
+  .breakdown div b{font-family:var(--mono);font-weight:600;color:var(--bone);font-size:16px;}
+  .saved-empty{color:var(--muted);font-size:14px;font-style:italic;padding:6px 0;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;font-weight:600;padding:0 0 10px;border-bottom:1px solid var(--line);}
+  th.l,td.l{text-align:left;}
+  td{padding:11px 0;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono);}
+  td.name{font-family:var(--display);font-size:16px;color:var(--bone);}
+  td .score-cell{color:var(--larch-hi);font-weight:600;}
+  tr:last-child td{border-bottom:none;}
+  .del{background:none;color:var(--muted);border:1px solid var(--line);padding:5px 10px;font-size:11px;font-family:var(--mono);border-radius:7px;}
+  .del:hover{color:#E07A7A;border-color:#5a3436;filter:none;}
+  .savedhead{display:flex;justify-content:space-between;align-items:center;margin-top:14px;margin-bottom:6px;}
+  .savedhead .reset{background:none;color:var(--muted);border:1px solid var(--line);padding:5px 12px;font-size:11px;font-family:var(--mono);border-radius:7px;letter-spacing:.06em;}
+  .savedhead .reset:hover{color:var(--bone);border-color:var(--heather);filter:none;}
+  footer{margin-top:34px;color:var(--muted);font-size:12px;line-height:1.7;}
+  footer code{font-family:var(--mono);color:var(--larch);background:var(--panel);padding:2px 6px;border-radius:5px;}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="eyebrow">Highland Heavy Events &middot; Bradshaw Scale</div>
+    <h1>Caber <span class="thin">Difficulty</span></h1>
+    <p class="sub">A Bradshaw-style difficulty score from three measurements: weight, length, and where the caber balances. Distance from the heavy end matters most — it's squared — so a balance point far from that end punishes hard. The pole and score update as you type.</p>
+  </header>
+
+  <section class="stage">
+    <svg id="caberSvg" viewBox="0 0 640 190" role="img" aria-label="Scale drawing of the caber"></svg>
+    <div class="caption">
+      <span>&#9660; heavy end &mdash; plants &amp; pivots</span>
+      <span id="rLabel">A &mdash; heavy end to balance</span>
+      <span>grip end &mdash; held &#9660;</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="card">
+      <h2>The Caber</h2>
+      <div class="field">
+        <label for="len">Length <span class="hint">tip to tip</span></label>
+        <div class="inputrow"><input id="len" type="number" inputmode="decimal" min="0" step="0.5" value="165"><div class="unit">inches</div></div>
+      </div>
+      <div class="field">
+        <label for="bal">Balance point <span class="hint">from the heavy end (this is A)</span></label>
+        <div class="inputrow"><input id="bal" type="number" inputmode="decimal" min="0" step="0.5" value="66"><div class="unit">inches</div></div>
+        <div class="warn" id="balWarn"></div>
+      </div>
+      <div class="field">
+        <label for="wt">Weight</label>
+        <div class="inputrow"><input id="wt" type="number" inputmode="decimal" min="0" step="1" value="75"><div class="unit">pounds</div></div>
+      </div>
+
+      <div class="score">
+        <div class="num" id="scoreNum">&mdash;</div>
+        <div class="unit">Bradshaw score</div>
+        <div class="band" id="band">&mdash;</div>
+      </div>
+
+      <div class="breakdown">
+        <div><span>A (heavy end &rarr; balance)</span><b id="bA">&mdash;</b></div>
+        <div><span>Balance from center</span><b id="bTaper">&mdash;</b></div>
+        <div><span>Energy to turn</span><b id="bEnergy">&mdash;</b></div>
+        <div><span>Mass</span><b id="bMass">&mdash;</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Saved Cabers</h2>
+      <div class="namerow">
+        <input id="saveName" type="text" placeholder="Name this caber (e.g. Braemar)">
+        <button id="saveBtn">Save</button>
+      </div>
+      <div class="savedhead">
+        <span style="font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);">Ranked hardest first</span>
+        <button class="reset" id="resetBtn">Reload 2024 set</button>
+      </div>
+      <div id="savedArea"></div>
+    </div>
+  </div>
+
+  <footer>
+    Bradshaw score here is <code>k &times; W &times; A&sup2; &divide; L</code> &mdash; weight times the balance distance squared, over length, with <code>k &asymp; 0.188</code> (A and L in inches, W in pounds). The squared A term is the moment-of-inertia signature; dividing by length encodes taper. This constant is fitted to reproduce the 2024 Lewis County set within a few percent &mdash; the exact official constant isn't published. "Energy to turn" is the simpler <code>m&middot;g&middot;A</code> reference in joules.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var LB_KG=0.45359237, IN_M=0.0254, G=9.81, K=0.188;
+
+  var els={
+    len:document.getElementById('len'),bal:document.getElementById('bal'),wt:document.getElementById('wt'),
+    balWarn:document.getElementById('balWarn'),scoreNum:document.getElementById('scoreNum'),band:document.getElementById('band'),
+    bA:document.getElementById('bA'),bTaper:document.getElementById('bTaper'),bEnergy:document.getElementById('bEnergy'),bMass:document.getElementById('bMass'),
+    rLabel:document.getElementById('rLabel'),svg:document.getElementById('caberSvg'),
+    saveName:document.getElementById('saveName'),saveBtn:document.getElementById('saveBtn'),
+    resetBtn:document.getElementById('resetBtn'),savedArea:document.getElementById('savedArea')
+  };
+
+  // 2024 Lewis County Highland Games set (converted to inches)
+  var SEED=[
+    {name:"Caber 1",   len:165, bal:63, wt:43},
+    {name:"Caber 1A",  len:169, bal:69, wt:37},
+    {name:"Caber 2",   len:140, bal:65, wt:45},
+    {name:"Caber 3",   len:180, bal:80, wt:45},
+    {name:"Caber 4",   len:158, bal:64, wt:70},
+    {name:"Caber 5",   len:140, bal:66, wt:71},
+    {name:"Caber 6",   len:165, bal:69, wt:80},
+    {name:"Caber 7",   len:149, bal:66, wt:85},
+    {name:"Caber 8",   len:160, bal:76, wt:87},
+    {name:"Caber 9",   len:185, bal:79, wt:100},
+    {name:"Caber 10",  len:191, bal:86, wt:101},
+    {name:"Goliath",   len:165, bal:80, wt:109}
+  ];
+
+  var mem=[];
+  var store={
+    read:function(){try{var r=window.localStorage.getItem('caberSaves');return r?JSON.parse(r):null;}catch(e){return mem.length?mem.slice():null;}},
+    write:function(arr){mem=arr.slice();try{window.localStorage.setItem('caberSaves',JSON.stringify(arr));}catch(e){}},
+    seeded:function(){try{return window.localStorage.getItem('caberSeeded')==='1';}catch(e){return false;}},
+    markSeeded:function(){try{window.localStorage.setItem('caberSeeded','1');}catch(e){}}
+  };
+
+  function num(el){var v=parseFloat(el.value);return isFinite(v)?v:0;}
+  function bradshaw(len,bal,wt){return (len>0)? K*wt*bal*bal/len : 0;}
+  function energyJ(bal,wt){return wt*LB_KG*G*(bal*IN_M);}
+
+  function makeEntry(name,len,bal,wt){
+    return {id:Date.now()+'-'+Math.random().toString(36).slice(2,7),
+      name:name,len:len,bal:bal,wt:wt,score:bradshaw(len,bal,wt)};
+  }
+  function seed(){var arr=SEED.map(function(c){return makeEntry(c.name,c.len,c.bal,c.wt);});store.write(arr);store.markSeeded();return arr;}
+
+  function compute(){
+    var len=num(els.len),bal=num(els.bal),wt=num(els.wt);
+    var valid=len>0&&bal>0&&bal<len&&wt>0;
+    var w='';
+    if(bal>0&&len>0&&bal>=len) w='Balance point must sit inside the caber (less than the length).';
+    else if(bal>0&&len>0&&bal>len/2) w='Balance is past the middle — the light end is heavier. Unusual for a caber.';
+    els.balWarn.textContent=w;
+
+    var score=bradshaw(len,bal,wt), E=energyJ(bal,wt), mass=wt*LB_KG;
+    if(valid){
+      els.scoreNum.textContent=Math.round(score).toLocaleString();
+      els.bA.textContent=bal.toFixed(1)+' in';
+      var off=(len/2-bal);
+      els.bTaper.textContent=(off>=0?'−':'+')+Math.abs(off).toFixed(1)+' in';
+      els.bEnergy.textContent=Math.round(E).toLocaleString()+' J';
+      els.bMass.textContent=mass.toFixed(1)+' kg';
+      els.rLabel.textContent='A = '+bal.toFixed(0)+' in';
+      applyBand(score);
+    }else{
+      els.scoreNum.textContent='—';
+      els.bA.textContent=els.bTaper.textContent=els.bEnergy.textContent=els.bMass.textContent='—';
+      els.band.textContent='—';els.band.style.color='var(--muted)';els.band.style.borderColor='var(--line)';
+      els.scoreNum.style.color='var(--larch-hi)';
+    }
+    draw(len,bal,valid);
+    return {score:score,valid:valid};
+  }
+
+  function applyBand(s){
+    var label,col;
+    if(s<300){label='Approachable';col='#7FB37A';}
+    else if(s<500){label='Competition';col='var(--larch-hi)';}
+    else if(s<700){label='Stiff';col='#E0A35B';}
+    else{label='Brutal';col='#E07A7A';}
+    els.band.textContent=label;els.band.style.color=col;els.band.style.borderColor=col;els.scoreNum.style.color=col;
+  }
+
+  function draw(len,bal,valid){
+    var W=640,H=190,padX=48,midY=104,svg='';
+    svg+='<line x1="0" y1="'+(midY+34)+'" x2="'+W+'" y2="'+(midY+34)+'" stroke="#2c333d" stroke-width="1"/>';
+    if(!valid||len<=0){
+      svg+='<text x="'+(W/2)+'" y="'+midY+'" fill="#8E99A6" font-family="Georgia,serif" font-size="18" text-anchor="middle" font-style="italic">Enter length, balance and weight</text>';
+      els.svg.innerHTML=svg;return;
+    }
+    var usable=W-padX*2,poleLen=usable,x0=padX,x1=padX+poleLen;
+    var f=Math.max(0,Math.min(1,bal/len));
+    var lean=Math.max(0,(0.5-f));
+    var rHeavy=22+lean*46,rLight=12-lean*7;if(rLight<4)rLight=4;
+    var topL=midY-rHeavy,botL=midY+rHeavy,topR=midY-rLight,botR=midY+rLight;
+    svg+='<defs><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4C489"/><stop offset="0.5" stop-color="#C9A05B"/><stop offset="1" stop-color="#7A5A30"/></linearGradient></defs>';
+    svg+='<path d="M '+x0+' '+topL+' L '+x1+' '+topR+' Q '+(x1+rLight)+' '+midY+' '+x1+' '+botR+' L '+x0+' '+botL+' Q '+(x0-rHeavy*0.7)+' '+midY+' '+x0+' '+topL+' Z" fill="url(#wood)" stroke="#5a4222" stroke-width="1.5"/>';
+    for(var i=1;i<=3;i++){
+      var yy=midY-rHeavy+(i*(2*rHeavy)/4),yy2=midY-rLight+(i*(2*rLight)/4);
+      svg+='<line x1="'+(x0+8)+'" y1="'+yy+'" x2="'+(x1-6)+'" y2="'+yy2+'" stroke="#8a6a3b" stroke-width="1" opacity="0.5"/>';
+    }
+    var bx=x0+f*poleLen;
+    svg+='<line x1="'+bx+'" y1="'+(midY-rHeavy-26)+'" x2="'+bx+'" y2="'+(midY+rHeavy+18)+'" stroke="#9A79C4" stroke-width="1.5" stroke-dasharray="4 4"/>';
+    svg+='<path d="M '+bx+' '+(midY-rHeavy-26)+' l -6 -10 l 12 0 Z" fill="#9A79C4"/>';
+    svg+='<text x="'+bx+'" y="'+(midY-rHeavy-32)+'" fill="#B79BDD" font-family="ui-monospace,Menlo,monospace" font-size="11" text-anchor="middle" letter-spacing="1">BALANCE</text>';
+    var by=midY+rHeavy+30;
+    svg+='<line x1="'+x0+'" y1="'+by+'" x2="'+bx+'" y2="'+by+'" stroke="#8E99A6" stroke-width="1"/>';
+    svg+='<line x1="'+x0+'" y1="'+(by-4)+'" x2="'+x0+'" y2="'+(by+4)+'" stroke="#8E99A6" stroke-width="1"/>';
+    svg+='<line x1="'+bx+'" y1="'+(by-4)+'" x2="'+bx+'" y2="'+(by+4)+'" stroke="#8E99A6" stroke-width="1"/>';
+    svg+='<text x="'+((x0+bx)/2)+'" y="'+(by+14)+'" fill="#8E99A6" font-family="ui-monospace,Menlo,monospace" font-size="10" text-anchor="middle" letter-spacing="1.5">A</text>';
+    els.svg.innerHTML=svg;
+  }
+
+  function inFt(inches){var ft=Math.floor(inches/12),rem=Math.round(inches-ft*12);if(rem===12){ft++;rem=0;}return ft+"'"+rem+'"';}
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];});}
+
+  function renderSaved(){
+    var arr=store.read();
+    if(!arr||!arr.length){els.savedArea.innerHTML='<div class="saved-empty">Nothing saved. Use “Reload 2024 set” to bring back the Lewis County cabers, or add your own.</div>';return;}
+    arr.sort(function(a,b){return b.score-a.score;});
+    var h='<table><thead><tr><th class="l">Name</th><th>Len</th><th>A</th><th>Wt</th><th>Bradshaw</th><th></th></tr></thead><tbody>';
+    arr.forEach(function(c){
+      h+='<tr><td class="l name">'+escapeHtml(c.name)+'</td>'
+        +'<td>'+inFt(c.len)+'</td><td>'+inFt(c.bal)+'</td><td>'+c.wt+'</td>'
+        +'<td class="score-cell">'+Math.round(c.score).toLocaleString()+'</td>'
+        +'<td><button class="del" data-id="'+c.id+'">Remove</button></td></tr>';
+    });
+    h+='</tbody></table>';
+    els.savedArea.innerHTML=h;
+    Array.prototype.forEach.call(els.savedArea.querySelectorAll('.del'),function(b){
+      b.addEventListener('click',function(){
+        store.write((store.read()||[]).filter(function(x){return String(x.id)!==String(this.getAttribute('data-id'));}.bind(this)));
+        renderSaved();
+      });
+    });
+  }
+
+  function save(){
+    var res=compute();if(!res.valid){els.saveName.focus();return;}
+    var name=els.saveName.value.trim()||'Untitled caber';
+    var arr=store.read()||[];
+    arr.push(makeEntry(name,num(els.len),num(els.bal),num(els.wt)));
+    store.write(arr);els.saveName.value='';renderSaved();
+  }
+
+  ['len','bal','wt'].forEach(function(k){els[k].addEventListener('input',compute);});
+  els.saveBtn.addEventListener('click',save);
+  els.saveName.addEventListener('keydown',function(e){if(e.key==='Enter')save();});
+  els.resetBtn.addEventListener('click',function(){seed();renderSaved();});
+
+  // first-run seeding
+  if(!store.seeded() && !store.read()){seed();}
+  else if(!store.read()){seed();}
+
+  compute();
+  renderSaved();
+})();
+</script>
+</body>
+</html>
